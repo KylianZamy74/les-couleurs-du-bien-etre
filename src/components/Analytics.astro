@@ -3,6 +3,7 @@
 // renouvelé chaque jour, sans profil de personne ni enregistrement de session, donc pas de bandeau requis.
 // Ce mode efface l'IP avant la géolocalisation : la ville vient de Cloudflare (functions/api/geo.ts).
 // Sans clé dans l'environnement, rien n'est chargé.
+// Visites internes : ouvrir une fois le site avec ?interne=1 exclut cet appareil et ce navigateur (?interne=0 annule).
 const key = import.meta.env.PUBLIC_POSTHOG_KEY;
 const host = import.meta.env.PUBLIC_POSTHOG_HOST;
 ---
@@ -11,7 +12,10 @@ const host = import.meta.env.PUBLIC_POSTHOG_HOST;
 
 <script>
   const el = document.querySelector<HTMLElement>("posthog-analytics");
-  if (el?.dataset.key) {
+  const interne = new URLSearchParams(location.search).get("interne");
+  if (interne === "1") localStorage.setItem("interne", "1");
+  if (interne === "0") localStorage.removeItem("interne");
+  if (el?.dataset.key && !localStorage.getItem("interne")) {
     // Ville et pays fournis par functions/api/geo.ts ; s'ils manquent, la visite est comptée sans localisation.
     const [{ default: posthog }, geo] = await Promise.all([
       import("posthog-js"),
